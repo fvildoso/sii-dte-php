@@ -135,6 +135,36 @@ class XmlSigner
     }
 
     /**
+     * Firma un libro electrónico (LibroCompraVenta o LibroGuia): la firma referencia el nodo EnvioLibro
+     * y se agrega como último hijo de la raíz.
+     *
+     * @throws SiiException Si el XML es inválido, no es un libro del SII o ya está firmado
+     */
+    public function signLibro(string $xml): string
+    {
+        $doc = $this->loadSafeXml($xml, 'XML del libro inválido.');
+        $root = $doc->documentElement;
+
+        if (!$root instanceof \DOMElement
+            || !in_array($root->localName, ['LibroCompraVenta', 'LibroGuia'], true)
+            || $root->namespaceURI !== self::SII_NAMESPACE
+        ) {
+            throw new SiiException('La raíz XML no corresponde a un libro electrónico del SII.');
+        }
+
+        $books = $this->directChildren($root, 'EnvioLibro', self::SII_NAMESPACE);
+        if (count($books) !== 1) {
+            throw new SiiException('El libro debe contener exactamente un nodo EnvioLibro directo.');
+        }
+        if ($this->directChildren($root, 'Signature', self::DSIG_NAMESPACE) !== []) {
+            throw new SiiException('El libro ya contiene una firma XMLDSig.');
+        }
+
+        $target = $books[0];
+        return $this->signTarget($doc, $target, $root, $this->getUniqueTargetId($doc, $target));
+    }
+
+    /**
      * Genera el GetTokenRequest firmado (para autenticación con el SII).
      *
      * @param string $seed Semilla obtenida del SII

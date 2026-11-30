@@ -38,6 +38,20 @@ final class SiiSchemaValidator
             'namespace' => 'http://www.sii.cl/SiiDte',
             'files'     => ['EnvioBOLETA_v11.xsd', 'xmldsignature_v10.xsd'],
         ],
+        'libro_cv' => [
+            'directory' => 'libro_cv',
+            'schema'    => 'LibroCV_v10.xsd',
+            'root'      => 'LibroCompraVenta',
+            'namespace' => 'http://www.sii.cl/SiiDte',
+            'files'     => ['LibroCV_v10.xsd', 'LceCoCertif_v10.xsd', 'LceCal_v10.xsd', 'LceSiiTypes_v10.xsd', 'xmldsignature_v10.xsd'],
+        ],
+        'libro_guia' => [
+            'directory' => 'libro_guia',
+            'schema'    => 'LibroGuia_v10.xsd',
+            'root'      => 'LibroGuia',
+            'namespace' => 'http://www.sii.cl/SiiDte',
+            'files'     => ['LibroGuia_v10.xsd', 'xmldsignature_v10.xsd'],
+        ],
     ];
 
     /** @var array<string, string> */
@@ -47,6 +61,12 @@ final class SiiSchemaValidator
         'SiiTypes_v10.xsd'      => 'ce9a84bde70aa9d0f9269d99acd3b0ea81d868022517ac31064b6cdfa0c45bdf',
         'xmldsignature_v10.xsd' => '427e3225cd379ae92bae464b892dbf964665af92d453ac61774cffab38b95edb',
         'EnvioBOLETA_v11.xsd'  => 'e0fbbaf70b0ac8ea2c0ac2310edac41bdd3773cef20fccf6d97e5b92ebeedaa9',
+        'LibroCV_v10.xsd'       => '0ac02a666287c8b80c54843a71315a3bd5ecca7338551cf5981c5895c9d41c48',
+        'LceCoCertif_v10.xsd'   => '3fc1c20b35e916a427a4800f8bbc3616489833784372f5bce9d3c121ca9fbde8',
+        'LceCal_v10.xsd'        => 'f0477fdf1ef69c25e3d59c979a42f6fcec048cd9c4b304fe9ac7dd74375d3fdd',
+        'LceSiiTypes_v10.xsd'   => 'fa6da99ee7a7f39fc7bcd6d75a0cb0e560699f224fbcb204dd9935cd752e95a1',
+        // Copia parcheada del XSD oficial: Signature como ds:Signature (ver schemas/README.md).
+        'LibroGuia_v10.xsd'     => 'f048a29ef04d11fac862b6bc229fe12d104e4fb0c4cd4fdb3439449b535305e1',
     ];
 
     private readonly string $schemaDirectory;
@@ -57,7 +77,7 @@ final class SiiSchemaValidator
             ?? dirname(__DIR__, 2) . DIRECTORY_SEPARATOR . 'schemas' . DIRECTORY_SEPARATOR . 'sii';
     }
 
-    /** @param string $profile Perfil XSD: dte, envio_dte o envio_boleta. */
+    /** @param string $profile Perfil XSD: dte, envio_dte, envio_boleta, libro_cv o libro_guia. */
     public function validate(string $xml, string $profile): void
     {
         $definition = self::PROFILES[$profile] ?? null;

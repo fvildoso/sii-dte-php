@@ -66,6 +66,7 @@ echo $r->trackId, ' folio ', $r->folio;
 - **Folios**: implementa `FolioProvider` para usar tu propio almacén; `PdoFolioProvider` reserva de forma atómica (un `UPDATE` condicional) y omite CAF vencidos. `InMemoryFolioProvider` sirve para pruebas.
 - **Persistencia**: `DteStore` (`PdoDteStore`, `InMemoryDteStore`). Estados: `preparado`, `enviado`, `envio_incierto` (falla de red tras enviar: consulta antes de reintentar), `rechazado`.
 - **Sin enviar**: `preparar($doc, $folio, $cafXml)` genera todo sin contactar al SII; `previsualizarXml()` entrega el XML sin firmar y sin reservar folio.
+- **Libros electrónicos**: `LibroCompraVentaBuilder::build($caratula, $detalles, $factorProporcionalidad)` (compras o ventas, LibroCV) y `LibroGuiaBuilder::build($caratula, $detalles)` (guías de despacho) generan el libro con su resumen del período; fírmalo con `XmlSigner::signLibro()`, valídalo con `SiiSchemaValidator` (perfiles `libro_cv` y `libro_guia`) y envíalo con `SiiWebService::uploadDte()`, igual que un sobre. Ver el formato de cada detalle en la documentación de cada clase.
 
 ## Formato del documento
 
@@ -74,7 +75,7 @@ Claves: `tipo`, `fecha`, `receptor`, `detalle[]` (`nombre`, `descripcion`, `cant
 ## Límites conocidos
 
 - URL de consulta de estado de boletas y regla del total de liquidaciones (43, resta comisiones) basadas en la documentación, sin verificar contra el SII.
-- No incluye render de PDF417, libros IES/IEC, envío de respuestas de intercambio ni set de pruebas de certificación.
+- No incluye render de PDF417, libros de boletas ni segmentados (solo TipoEnvio TOTAL probado), envío de respuestas de intercambio ni set de pruebas de certificación.
 
 ## Desarrollo
 
