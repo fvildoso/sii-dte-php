@@ -423,9 +423,9 @@ class TedBuilderTest extends TestCase
         self::assertTrue($result['frmt_verificada']);
         self::assertFalse($result['datos_coinciden']);
 
-        $alteredSignature = preg_replace(
+        $alteredSignature = preg_replace_callback(
             '/(<FRMT algoritmo="SHA1withRSA">)([A-Za-z0-9+\/])/',
-            '$1A',
+            static fn(array $matches): string => $matches[1] . ($matches[2] === 'A' ? 'B' : 'A'),
             $dte,
             1
         );
