@@ -249,9 +249,17 @@ final class LibroCompraVentaBuilder
             $xml->text($node, 'TpoDocRef', (string) $line['tipo_ref']);
             $xml->text($node, 'FolioDocRef', (string) $line['folio_ref']);
         }
-        $xml->amount($node, 'MntExe', $line['exento']);
-        $xml->amount($node, 'MntNeto', $line['neto']);
-        $xml->amount($node, 'MntIVA', $line['iva']);
+        if ($line['exento'] === 0 && $line['neto'] === 0 && $line['iva'] === 0) {
+            // Documentos sin montos (p. ej. la NC que solo corrige texto y la ND que la anula): el SII
+            // rechaza el detalle sin MntExe/MntNeto/MntIVA ("Falta [MntNeto MntExe MntIVA]").
+            $xml->text($node, 'MntExe', '0');
+            $xml->text($node, 'MntNeto', '0');
+            $xml->text($node, 'MntIVA', '0');
+        } else {
+            $xml->amount($node, 'MntExe', $line['exento']);
+            $xml->amount($node, 'MntNeto', $line['neto']);
+            $xml->amount($node, 'MntIVA', $line['iva']);
+        }
         foreach ($line['iva_no_recuperable'] as $noRec) {
             $noRecNode = $xml->add($node, 'IVANoRec');
             $xml->text($noRecNode, 'CodIVANoRec', (string) $noRec['codigo']);

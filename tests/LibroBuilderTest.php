@@ -84,6 +84,29 @@ final class LibroBuilderTest extends TestCase
         self::assertSame('0', $xpath->evaluate('string(count(//s:Detalle[s:NroDoc="781"]/s:MntIVA))'));
     }
 
+    public function testDocumentoSinMontosInformaCerosEnElDetalle(): void
+    {
+        $base = ['fecha' => '2026-11-23', 'rut' => '60803000-K', 'razon_social' => 'SII'];
+        $xml = LibroCompraVentaBuilder::build(self::CARATULA + ['tipo_operacion' => 'VENTA'], [
+            ['tipo' => 33, 'folio' => 20, 'neto' => 1000, 'iva' => 190] + $base,
+            // NC que solo corrige el giro y ND que la anula: sin montos.
+            ['tipo' => 61, 'folio' => 13, 'tipo_ref' => 33, 'folio_ref' => 20] + $base,
+            ['tipo' => 56, 'folio' => 5, 'tipo_ref' => 61, 'folio_ref' => 13] + $base,
+        ], null, new \DateTimeImmutable('2026-11-30T12:00:00'));
+
+        $signed = SyntheticSii::get()->signer()->signLibro($xml);
+        new SiiSchemaValidator()->validate($signed, 'libro_cv');
+        $xpath = new \DOMXPath($this->load($signed));
+        $xpath->registerNamespace('s', self::SII);
+        foreach (['61' => '13', '56' => '5'] as $type => $folio) {
+            foreach (['MntExe', 'MntNeto', 'MntIVA', 'MntTotal'] as $field) {
+                self::assertSame('0', $xpath->evaluate("string(//s:Detalle[s:TpoDoc=\"{$type}\"][s:NroDoc=\"{$folio}\"]/s:{$field})"), "{$type}/{$folio} {$field}");
+            }
+        }
+        // Con montos se siguen omitiendo los ceros.
+        self::assertSame(0.0, $xpath->evaluate('count(//s:Detalle[s:NroDoc="20"]/s:MntExe)'));
+    }
+
     public function testLibroDeGuiasSeparaVentasAnuladasYTraslados(): void
     {
         $base = ['fecha' => '2026-11-23', 'rut' => '60803000-K', 'razon_social' => 'SII'];
