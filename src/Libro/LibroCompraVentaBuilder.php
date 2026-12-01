@@ -15,6 +15,7 @@ use SiiDte\Exceptions\SiiException;
  * Cada detalle:
  *   tipo, folio, fecha (AAAA-MM-DD), rut, razon_social, exento, neto, iva, tasa_iva (19 por defecto
  *   cuando hay neto), anulado (bool), tipo_ref/folio_ref (nota de crédito o débito),
+ *   anulacion_completa (bool; para emitir referencias de notas de crédito en VENTA),
  *   iva_no_recuperable: [['codigo' => 1..9, 'monto' => int]], iva_uso_comun (int),
  *   otros_impuestos: [['codigo' => int, 'tasa' => num, 'monto' => int]], total (opcional).
  *
@@ -51,7 +52,7 @@ final class LibroCompraVentaBuilder
             throw new SiiException('El factor de proporcionalidad del IVA debe estar entre 0 y 1.');
         }
 
-        $lines = array_map(fn(array $detalle): array => self::normalize($detalle), $detalles);
+        $lines = array_map(fn(array $detalle): array => self::normalize($detalle, $operation), $detalles);
         $xml = new LibroXml('LibroCompraVenta', 'LibroCV_v10.xsd', 'Libro' . ucfirst(strtolower($operation)));
         $xml->caratula($caratula, ['TipoOperacion' => $operation]);
 
@@ -130,8 +131,12 @@ final class LibroCompraVentaBuilder
      * @param array<string, mixed> $detalle
      * @return array<string, mixed>
      */
-    public static function normalize(array $detalle): array
+    public static function normalize(array $detalle, string $operation = 'COMPRA'): array
     {
+        $operation = strtoupper($operation);
+        if (!in_array($operation, ['COMPRA', 'VENTA'], true)) {
+            throw new SiiException('El tipo de operación del libro debe ser COMPRA o VENTA.');
+        }
         $type = $detalle['tipo'] ?? null;
         if (!is_int($type) && !(is_string($type) && preg_match('/^\d{2,3}$/D', $type) === 1)) {
             throw new SiiException('Cada documento del libro debe indicar su tipo.');
@@ -142,6 +147,29 @@ final class LibroCompraVentaBuilder
             throw new SiiException("El documento tipo {$type} del libro no tiene folio.");
         }
         $label = "del documento {$type}-{$folio}";
+        $hasReferenceType = isset($detalle['tipo_ref']) && $detalle['tipo_ref'] !== '';
+        $hasReferenceFolio = isset($detalle['folio_ref']) && $detalle['folio_ref'] !== '';
+        if ($hasReferenceType !== $hasReferenceFolio) {
+            throw new SiiException("La referencia {$label} debe incluir tipo y folio.");
+        }
+        $hasReference = $hasReferenceType && $hasReferenceFolio;
+        $isCreditNote = in_array($type, [60, 61, 112], true);
+        $fullAnnulment = false;
+        if ($operation === 'VENTA') {
+            if (array_key_exists('anulacion_completa', $detalle) && !is_bool($detalle['anulacion_completa'])) {
+                throw new SiiException("El indicador de anulación completa {$label} debe ser booleano.");
+            }
+            $fullAnnulment = $detalle['anulacion_completa'] ?? false;
+            if ($fullAnnulment && !$isCreditNote) {
+                throw new SiiException("La anulación completa {$label} solo aplica a notas de crédito.");
+            }
+            if ($fullAnnulment && !$hasReference) {
+                throw new SiiException("La nota de crédito {$label} debe incluir su referencia para indicar anulación completa.");
+            }
+            if ($type === 60 && $hasReference && !array_key_exists('anulacion_completa', $detalle)) {
+                throw new SiiException("La nota de crédito no electrónica {$label} debe indicar si la anulación es completa.");
+            }
+        }
         $line = [
             'tipo' => $type,
             'folio' => $folio,
@@ -151,6 +179,7 @@ final class LibroCompraVentaBuilder
             'razon_social' => LibroXml::name($detalle['razon_social'] ?? ''),
             'tipo_ref' => isset($detalle['tipo_ref']) && $detalle['tipo_ref'] !== '' ? (int) $detalle['tipo_ref'] : null,
             'folio_ref' => isset($detalle['folio_ref']) && $detalle['folio_ref'] !== '' ? LibroXml::int($detalle['folio_ref'], "de referencia {$label}") : null,
+            'incluir_referencia' => $hasReference && ($operation === 'COMPRA' || ($isCreditNote && $fullAnnulment)),
             'exento' => LibroXml::int($detalle['exento'] ?? 0, "exento {$label}"),
             'neto' => LibroXml::int($detalle['neto'] ?? 0, "neto {$label}"),
             'iva' => LibroXml::int($detalle['iva'] ?? 0, "IVA {$label}"),
@@ -245,7 +274,7 @@ final class LibroCompraVentaBuilder
         if ($line['razon_social'] !== '') {
             $xml->text($node, 'RznSoc', $line['razon_social']);
         }
-        if ($line['tipo_ref'] !== null && $line['folio_ref'] !== null) {
+        if ($line['incluir_referencia']) {
             $xml->text($node, 'TpoDocRef', (string) $line['tipo_ref']);
             $xml->text($node, 'FolioDocRef', (string) $line['folio_ref']);
         }

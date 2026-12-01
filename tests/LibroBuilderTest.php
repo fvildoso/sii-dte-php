@@ -77,6 +77,8 @@ final class LibroBuilderTest extends TestCase
         self::assertSame('5683', $xpath->evaluate('string(//s:TotalesPeriodo[s:TpoDoc="30"]/s:TotIVAUsoComun)'));
         self::assertSame('0.600', $xpath->evaluate('string(//s:TotalesPeriodo[s:TpoDoc="30"]/s:FctProp)'));
         self::assertSame('3410', $xpath->evaluate('string(//s:TotalesPeriodo[s:TpoDoc="30"]/s:TotCredIVAUsoComun)'));
+        self::assertSame('30', $xpath->evaluate('string(//s:Detalle[s:NroDoc="451"]/s:TpoDocRef)'));
+        self::assertSame('234', $xpath->evaluate('string(//s:Detalle[s:NroDoc="451"]/s:FolioDocRef)'));
         self::assertSame('35596', $xpath->evaluate('string(//s:Detalle[s:NroDoc="781"]/s:MntTotal)'));
         self::assertSame('2038', $xpath->evaluate('string(//s:TotalesPeriodo[s:TpoDoc="33"]/s:TotIVANoRec/s:TotMntIVANoRec)'));
         self::assertSame('12762', $xpath->evaluate('string(//s:Detalle[s:NroDoc="67"]/s:MntTotal)'));
@@ -88,23 +90,40 @@ final class LibroBuilderTest extends TestCase
     {
         $base = ['fecha' => '2026-11-23', 'rut' => '60803000-K', 'razon_social' => 'SII'];
         $xml = LibroCompraVentaBuilder::build(self::CARATULA + ['tipo_operacion' => 'VENTA'], [
-            ['tipo' => 33, 'folio' => 20, 'neto' => 1000, 'iva' => 190] + $base,
-            // NC que solo corrige el giro y ND que la anula: sin montos.
-            ['tipo' => 61, 'folio' => 13, 'tipo_ref' => 33, 'folio_ref' => 20] + $base,
+            ['tipo' => 33, 'folio' => 18, 'neto' => 1361290, 'iva' => 258645] + $base,
+            ['tipo' => 33, 'folio' => 19, 'neto' => 9922628, 'iva' => 1885299] + $base,
+            ['tipo' => 33, 'folio' => 20, 'exento' => 35493, 'neto' => 1937838, 'iva' => 368189] + $base,
+            ['tipo' => 33, 'folio' => 21, 'exento' => 13710, 'neto' => 4277385, 'iva' => 812703] + $base,
+            // NC 61-13 corrige el giro y ND 56-5 la anula: ambas sin montos.
             ['tipo' => 56, 'folio' => 5, 'tipo_ref' => 61, 'folio_ref' => 13] + $base,
+            ['tipo' => 61, 'folio' => 13, 'tipo_ref' => 33, 'folio_ref' => 18] + $base,
+            ['tipo' => 61, 'folio' => 14, 'neto' => 4872383, 'iva' => 925753, 'tipo_ref' => 33, 'folio_ref' => 19] + $base,
+            ['tipo' => 61, 'folio' => 15, 'exento' => 35493, 'neto' => 1937838, 'iva' => 368189, 'tipo_ref' => 33, 'folio_ref' => 20, 'anulacion_completa' => true] + $base,
         ], null, new \DateTimeImmutable('2026-11-30T12:00:00'));
 
         $signed = SyntheticSii::get()->signer()->signLibro($xml);
         new SiiSchemaValidator()->validate($signed, 'libro_cv');
-        $xpath = new \DOMXPath($this->load($signed));
+        $document = $this->load($signed);
+        $this->assertSignatureValid($document);
+        $xpath = new \DOMXPath($document);
         $xpath->registerNamespace('s', self::SII);
-        foreach (['61' => '13', '56' => '5'] as $type => $folio) {
+        foreach (['56' => '5', '61' => '13'] as $type => $folio) {
             foreach (['MntExe', 'MntNeto', 'MntIVA', 'MntTotal'] as $field) {
                 self::assertSame('0', $xpath->evaluate("string(//s:Detalle[s:TpoDoc=\"{$type}\"][s:NroDoc=\"{$folio}\"]/s:{$field})"), "{$type}/{$folio} {$field}");
             }
         }
+        self::assertSame(0.0, $xpath->evaluate('count(//s:Detalle[s:TpoDoc="56"][s:NroDoc="5"]/s:TpoDocRef)'));
+        self::assertSame(0.0, $xpath->evaluate('count(//s:Detalle[s:TpoDoc="61"][s:NroDoc="13"]/s:TpoDocRef)'));
+        self::assertSame(0.0, $xpath->evaluate('count(//s:Detalle[s:TpoDoc="61"][s:NroDoc="14"]/s:TpoDocRef)'));
+        self::assertSame('33', $xpath->evaluate('string(//s:Detalle[s:TpoDoc="61"][s:NroDoc="15"]/s:TpoDocRef)'));
+        self::assertSame('20', $xpath->evaluate('string(//s:Detalle[s:TpoDoc="61"][s:NroDoc="15"]/s:FolioDocRef)'));
+
+        $totals = $this->totalsByType($document);
+        self::assertSame(['TotDoc' => '4', 'TotOpExe' => '2', 'TotMntExe' => '49203', 'TotMntNeto' => '17499141', 'TotMntIVA' => '3324836', 'TotMntTotal' => '20873180'], $totals['33']);
+        self::assertSame(['TotDoc' => '1', 'TotMntExe' => '0', 'TotMntNeto' => '0', 'TotMntIVA' => '0', 'TotMntTotal' => '0'], $totals['56']);
+        self::assertSame(['TotDoc' => '3', 'TotOpExe' => '1', 'TotMntExe' => '35493', 'TotMntNeto' => '6810221', 'TotMntIVA' => '1293942', 'TotMntTotal' => '8139656'], $totals['61']);
         // Con montos se siguen omitiendo los ceros.
-        self::assertSame(0.0, $xpath->evaluate('count(//s:Detalle[s:NroDoc="20"]/s:MntExe)'));
+        self::assertSame(0.0, $xpath->evaluate('count(//s:Detalle[s:NroDoc="18"]/s:MntExe)'));
     }
 
     public function testLibroDeGuiasSeparaVentasAnuladasYTraslados(): void
@@ -143,6 +162,8 @@ final class LibroBuilderTest extends TestCase
             'operación' => fn() => LibroCompraVentaBuilder::build(self::CARATULA + ['tipo_operacion' => 'OTRA'], [['tipo' => 33, 'folio' => 1, 'fecha' => '2026-11-01', 'rut' => '60803000-K']]),
             'uso común sin factor' => fn() => LibroCompraVentaBuilder::build(self::CARATULA + ['tipo_operacion' => 'COMPRA'], [['tipo' => 30, 'folio' => 1, 'fecha' => '2026-11-01', 'rut' => '60803000-K', 'neto' => 100, 'iva_uso_comun' => 19]]),
             'monto decimal' => fn() => LibroCompraVentaBuilder::build(self::CARATULA + ['tipo_operacion' => 'VENTA'], [['tipo' => 33, 'folio' => 1, 'fecha' => '2026-11-01', 'rut' => '60803000-K', 'neto' => '10.5']]),
+            'referencia incompleta' => fn() => LibroCompraVentaBuilder::build(self::CARATULA + ['tipo_operacion' => 'VENTA'], [['tipo' => 61, 'folio' => 1, 'fecha' => '2026-11-01', 'rut' => '60803000-K', 'tipo_ref' => 33]]),
+            'nota de crédito no electrónica sin indicador de anulación' => fn() => LibroCompraVentaBuilder::build(self::CARATULA + ['tipo_operacion' => 'VENTA'], [['tipo' => 60, 'folio' => 1, 'fecha' => '2026-11-01', 'rut' => '60803000-K', 'tipo_ref' => 33, 'folio_ref' => 1]]),
         ];
         foreach ($cases as $name => $case) {
             try {
