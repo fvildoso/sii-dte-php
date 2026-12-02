@@ -165,6 +165,50 @@ class XmlSigner
     }
 
     /**
+     * Firma una respuesta de intercambio (RespuestaDTE): la firma referencia el nodo Resultado.
+     *
+     * @throws SiiException Si el XML es inválido, no es una RespuestaDTE o ya está firmada
+     */
+    public function signRespuesta(string $xml): string
+    {
+        return $this->signRootChild($xml, 'RespuestaDTE', 'Resultado', 'la respuesta de intercambio');
+    }
+
+    /**
+     * Firma un recibo de mercaderías (Recibo, Ley 19.983): la firma referencia DocumentoRecibo.
+     */
+    public function signRecibo(string $xml): string
+    {
+        return $this->signRootChild($xml, 'Recibo', 'DocumentoRecibo', 'el recibo');
+    }
+
+    /**
+     * Firma el conjunto de un EnvioRecibos (SetRecibos), con los Recibo ya firmados dentro.
+     */
+    public function signEnvioRecibos(string $xml): string
+    {
+        return $this->signRootChild($xml, 'EnvioRecibos', 'SetRecibos', 'el envío de recibos');
+    }
+
+    private function signRootChild(string $xml, string $rootName, string $targetName, string $label): string
+    {
+        $doc = $this->loadSafeXml($xml, "XML de {$label} inválido.");
+        $root = $doc->documentElement;
+        if (!$root instanceof \DOMElement || $root->localName !== $rootName || $root->namespaceURI !== self::SII_NAMESPACE) {
+            throw new SiiException("La raíz XML no corresponde a {$label} ({$rootName}).");
+        }
+        $targets = $this->directChildren($root, $targetName, self::SII_NAMESPACE);
+        if (count($targets) !== 1) {
+            throw new SiiException("{$rootName} debe contener exactamente un nodo {$targetName} directo.");
+        }
+        if ($this->directChildren($root, 'Signature', self::DSIG_NAMESPACE) !== []) {
+            throw new SiiException("{$rootName} ya contiene una firma XMLDSig.");
+        }
+
+        return $this->signTarget($doc, $targets[0], $root, $this->getUniqueTargetId($doc, $targets[0]));
+    }
+
+    /**
      * Genera el GetTokenRequest firmado (para autenticación con el SII).
      *
      * @param string $seed Semilla obtenida del SII

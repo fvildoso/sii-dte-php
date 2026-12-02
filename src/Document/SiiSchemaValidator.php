@@ -52,6 +52,20 @@ final class SiiSchemaValidator
             'namespace' => 'http://www.sii.cl/SiiDte',
             'files'     => ['LibroGuia_v10.xsd', 'xmldsignature_v10.xsd'],
         ],
+        'respuesta_envio' => [
+            'directory' => 'intercambio',
+            'schema'    => 'RespuestaEnvioDTE_v10.xsd',
+            'root'      => 'RespuestaDTE',
+            'namespace' => 'http://www.sii.cl/SiiDte',
+            'files'     => ['RespuestaEnvioDTE_v10.xsd', 'SiiTypes_v10.xsd', 'xmldsignature_v10.xsd'],
+        ],
+        'envio_recibos' => [
+            'directory' => 'intercambio',
+            'schema'    => 'EnvioRecibos_v10.xsd',
+            'root'      => 'EnvioRecibos',
+            'namespace' => 'http://www.sii.cl/SiiDte',
+            'files'     => ['EnvioRecibos_v10.xsd', 'Recibos_v10.xsd', 'SiiTypes_v10.xsd', 'xmldsignature_v10.xsd'],
+        ],
     ];
 
     /** @var array<string, string> */
@@ -67,6 +81,9 @@ final class SiiSchemaValidator
         'LceSiiTypes_v10.xsd'   => 'fa6da99ee7a7f39fc7bcd6d75a0cb0e560699f224fbcb204dd9935cd752e95a1',
         // Copia parcheada del XSD oficial: Signature como ds:Signature (ver schemas/README.md).
         'LibroGuia_v10.xsd'     => 'f048a29ef04d11fac862b6bc229fe12d104e4fb0c4cd4fdb3439449b535305e1',
+        'RespuestaEnvioDTE_v10.xsd' => '89d1102d2d78133af077651c574a4386299d2a3c3b406f8fe9f16884f27f4f68',
+        'EnvioRecibos_v10.xsd'  => '876865a1eb60def5c0109f9568ef4b6dca9301143efcbc727ab4ccc001f604e3',
+        'Recibos_v10.xsd'       => '20eaf6f76fa966b90bf2a7bd17f8b373a7fcb6c60f97aae11377cb2999c57605',
     ];
 
     private readonly string $schemaDirectory;
@@ -77,7 +94,7 @@ final class SiiSchemaValidator
             ?? dirname(__DIR__, 2) . DIRECTORY_SEPARATOR . 'schemas' . DIRECTORY_SEPARATOR . 'sii';
     }
 
-    /** @param string $profile Perfil XSD: dte, envio_dte, envio_boleta, libro_cv o libro_guia. */
+    /** @param string $profile Perfil XSD: dte, envio_dte, envio_boleta, libro_cv, libro_guia, respuesta_envio o envio_recibos. */
     public function validate(string $xml, string $profile): void
     {
         $definition = self::PROFILES[$profile] ?? null;

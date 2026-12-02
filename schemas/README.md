@@ -39,3 +39,20 @@ Esquemas de los libros de compra y venta (IECV) y del libro de guías de despach
 | `libro_guia/xmldsignature_v10.xsd` | `427e3225cd379ae92bae464b892dbf964665af92d453ac61774cffab38b95edb` |
 
 **`LibroGuia_v10.xsd` está parcheado.** El original (SHA-256 `316b36122d58c999dd1fb8285c1a43009609d1f50b9d605d3d85afd4070fe949`, versión del 20-01-2004) declara `Signature` como elemento local del namespace `http://www.sii.cl/SiiDte`, por lo que ninguna firma XMLDSig real (namespace `http://www.w3.org/2000/09/xmldsig#`) valida contra él. La copia incluida cambia solo eso: declara `xmlns:ds`, importa `xmldsignature_v10.xsd` y usa `<xs:element ref="ds:Signature">`, igual que `LibroCV_v10.xsd`. El resto del esquema queda idéntico.
+
+## Respuestas de intercambio
+
+Esquemas de la respuesta de intercambio (acuse de recepción y resultado comercial) y del recibo de mercaderías (Ley 19.983), descargados el 2026-12-01 desde la [página oficial de Formato XML del SII](https://www.sii.cl/servicios_online/3532-formato_xml-3811.html):
+
+- Respuesta de intercambio: <https://www.sii.cl/factura_electronica/factura_mercado/schema_ic.zip> → `intercambio/RespuestaEnvioDTE_v10.xsd`
+- Recibos Ley 19.983: <https://www.sii.cl/factura_electronica/factura_mercado/schema19983.zip> → `intercambio/EnvioRecibos_v10.xsd`, `intercambio/Recibos_v10.xsd`
+
+| Archivo | SHA-256 |
+| :--- | :--- |
+| `intercambio/RespuestaEnvioDTE_v10.xsd` | `89d1102d2d78133af077651c574a4386299d2a3c3b406f8fe9f16884f27f4f68` |
+| `intercambio/EnvioRecibos_v10.xsd` | `876865a1eb60def5c0109f9568ef4b6dca9301143efcbc727ab4ccc001f604e3` |
+| `intercambio/Recibos_v10.xsd` | `20eaf6f76fa966b90bf2a7bd17f8b373a7fcb6c60f97aae11377cb2999c57605` |
+| `intercambio/SiiTypes_v10.xsd` | `ce9a84bde70aa9d0f9269d99acd3b0ea81d868022517ac31064b6cdfa0c45bdf` (copia de `dte/`) |
+| `intercambio/xmldsignature_v10.xsd` | `427e3225cd379ae92bae464b892dbf964665af92d453ac61774cffab38b95edb` |
+
+`schema_ic.zip` solo trae `RespuestaEnvioDTE_v10.xsd`, que incluye `SiiTypes_v10.xsd` y `xmldsignature_v10.xsd`. `schema19983.zip` trae su propio `SiiTypes_v10.xsd` (versión del 22-11-2005, SHA-256 `fb1e48eaff85b6f561348f363c6828cc62867b4dceb5d44c6f852a0c0f53b598`); como el validador fija un hash por nombre de archivo, `intercambio/` usa la versión vigente de `schema_dte.zip`, que define todos los tipos que usan estos esquemas (`RUTType`, `DTEType`, `DocType`, `FolioType`, `MontoType`, `NombreType`, `FonoType`, `MailType`).
