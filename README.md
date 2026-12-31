@@ -2,7 +2,7 @@
 
 Librería PHP 8.4+ para emitir Documentos Tributarios Electrónicos del SII de Chile: facturas, notas, guía de despacho, liquidación-factura, facturas de exportación y **boleta electrónica**.
 
-> La librería no se ha probado contra el SII real. Antes de producción, emite en el ambiente de certificación (Maullín/Pangal) con tus propios certificado y CAF.
+> La librería se ha probado contra el SII real y los flujos validados funcionan correctamente. Antes de producción, valida tu configuración con tus propios certificado y CAF en el ambiente de certificación (Maullín/Pangal).
 
 ## Tipos soportados
 
